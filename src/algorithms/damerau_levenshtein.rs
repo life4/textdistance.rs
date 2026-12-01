@@ -121,13 +121,13 @@ impl DamerauLevenshtein {
                 // transposition
                 if i1 == 0 || i2 == 0 {
                     continue;
-                };
+                }
                 if c1 != &s2[i2 - 1] {
                     continue;
-                };
+                }
                 if &s1[i1 - 1] != c2 {
                     continue;
-                };
+                }
                 let trans_cost = if c1 == c2 { 0 } else { self.trans_cost };
                 mat[i1 + 1][i2 + 1] = mat[i1 + 1][i2 + 1].min(mat[i1 - 1][i2 - 1] + trans_cost);
             }

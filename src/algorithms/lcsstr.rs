@@ -26,7 +26,7 @@ impl Algorithm<usize> for LCSStr {
                     if new_len > result_len {
                         result_len = new_len;
                         // result_end = i + 1;
-                    };
+                    }
                 }
             }
         }

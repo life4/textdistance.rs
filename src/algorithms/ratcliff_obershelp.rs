@@ -45,7 +45,7 @@ impl Algorithm<usize> for RatcliffObershelp {
                             match_len = new_len;
                             prefix1_end = i1 + 1;
                             prefix2_end = i2 + 1;
-                        };
+                        }
                     }
                 }
             }

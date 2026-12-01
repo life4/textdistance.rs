@@ -49,11 +49,7 @@ impl Algorithm<f64> for Jaro {
         for (i, a_elem) in s1.iter().enumerate() {
             let min_bound =
             // prevent integer wrapping
-            if i > search_range {
-                i - search_range
-            } else {
-                0
-            };
+            i.saturating_sub(search_range);
 
             let max_bound = usize::min(l2 - 1, i + search_range);
 
