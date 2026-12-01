@@ -1,7 +1,8 @@
 use core::time::Duration;
 use criterion::BenchmarkId;
-use criterion::{black_box, criterion_group, criterion_main, Criterion};
+use criterion::{Criterion, criterion_group, criterion_main};
 use std::fs;
+use std::hint::black_box;
 use textdistance::{nstr, str};
 
 fn read_licenses() -> Vec<(String, String)> {

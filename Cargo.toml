@@ -1,7 +1,7 @@
 [package]
 name = "textdistance"
-version = "1.1.1"
-edition = "2021"
+version = "1.1.2"
+edition = "2024"
 authors = ["Gram <git@orsinium.dev>"]
 description = "Lots of algorithms to compare how similar two sequences are"
 repository = "https://github.com/life4/textdistance.rs"
@@ -21,10 +21,10 @@ std = []
 
 [dev-dependencies]
 assert2 = "0.4.1"
-criterion = "0.5.1"
-proptest = "1.1.0"
-rstest = "0.29.0"
-unicode-segmentation = "1.10.1"
+criterion = "0.8.2"
+proptest = "1.12.0"
+rstest = "0.29.1"
+unicode-segmentation = "1.13.3"
 
 [[bench]]
 name = "str_benchmarks"

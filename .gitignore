@@ -4,3 +4,4 @@
 /choosealicense.com
 __pycache__/
 .*_cache/
+/.hypothesis/
