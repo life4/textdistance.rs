@@ -149,7 +149,7 @@ mod tests {
         assert!(res.sim() == 6);
         let res = alg.for_str("abc", "xyz");
         assert!(res.dist() == 6);
-        assert!(res.nsim() == 0.);
+        assert!(res.sim() == 0);
     }
 
     proptest! {
