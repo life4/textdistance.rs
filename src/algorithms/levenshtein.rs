@@ -40,62 +40,35 @@ impl Algorithm<usize> for Levenshtein {
     {
         let s1: Vec<E> = s1.collect();
         let l1 = s1.len();
-        if l1 == 0 {
-            let l2 = s2.count();
-            return Result {
-                abs: l2,
-                is_distance: true,
-                max: l1.max(l2),
-                len1: l1,
-                len2: l2,
-            };
-        }
 
-        let mut cache: Vec<usize> = (1..).take(l1).collect();
-        let mut dist1;
-        let mut dist2;
-
-        let mut result = 0;
+        // The distance from each prefix of `s1` to the already processed part of `s2`.
+        let mut cache: Vec<usize> = (1..=l1).map(|i1| i1 * self.del_cost).collect();
         let mut l2 = 0;
-        for (i2, c2) in s2.enumerate() {
-            result = i2;
-            dist1 = i2;
+        for c2 in s2 {
+            let mut diagonal = l2 * self.ins_cost;
             l2 += 1;
+            let mut left = l2 * self.ins_cost;
 
-            for (i1, c1) in s1.iter().enumerate() {
-                dist2 = if c1 == &c2 {
-                    dist1
-                } else {
-                    dist1 + self.sub_cost
-                };
-                dist1 = cache[i1];
-                result = if dist1 > result {
-                    if dist2 > result {
-                        result + self.del_cost
-                    } else {
-                        dist2
-                    }
-                } else if dist2 > dist1 {
-                    dist1 + self.ins_cost
-                } else {
-                    dist2
-                };
-                cache[i1] = result;
+            for (c1, cell) in s1.iter().zip(cache.iter_mut()) {
+                let sub_cost = if c1 == &c2 { 0 } else { self.sub_cost };
+                let dist = (diagonal + sub_cost)
+                    .min(left + self.del_cost)
+                    .min(*cell + self.ins_cost);
+                diagonal = *cell;
+                left = dist;
+                *cell = dist;
             }
         }
-        if l2 == 0 {
-            return Result {
-                abs: l1,
-                is_distance: true,
-                max: l1.max(l2),
-                len1: l1,
-                len2: l2,
-            };
-        }
+
+        // Replacing a character is never more expensive than removing it and adding another one.
+        let common = l1.min(l2);
+        let max = common * self.sub_cost.min(self.del_cost + self.ins_cost)
+            + (l1 - common) * self.del_cost
+            + (l2 - common) * self.ins_cost;
         Result {
-            abs: result,
+            abs: cache.last().copied().unwrap_or(l2 * self.ins_cost),
             is_distance: true,
-            max: l1.max(l2),
+            max,
             len1: l1,
             len2: l2,
         }
@@ -105,6 +78,7 @@ impl Algorithm<usize> for Levenshtein {
 #[cfg(test)]
 mod tests {
     use crate::str::levenshtein;
+    use crate::{Algorithm, Levenshtein};
     use assert2::assert;
     use proptest::prelude::*;
     use rstest::rstest;
@@ -143,6 +117,39 @@ mod tests {
     #[case("Tier", "Tor", 2)]
     fn function_str(#[case] s1: &str, #[case] s2: &str, #[case] exp: usize) {
         assert!(levenshtein(s1, s2) == exp);
+    }
+
+    #[rstest]
+    #[case("", "", 0)]
+    #[case("", "abc", 9)]
+    #[case("abc", "", 6)]
+    #[case("abc", "abc", 0)]
+    #[case("a", "b", 4)]
+    #[case("ab", "b", 2)]
+    #[case("b", "ab", 3)]
+    #[case("kitten", "sitting", 11)]
+    #[case("sitting", "kitten", 10)]
+    fn custom_costs(#[case] s1: &str, #[case] s2: &str, #[case] exp: usize) {
+        let alg = Levenshtein {
+            del_cost: 2,
+            ins_cost: 3,
+            sub_cost: 4,
+        };
+        assert!(alg.for_str(s1, s2).dist() == exp);
+    }
+
+    #[rstest]
+    fn expensive_substitution() {
+        let alg = Levenshtein {
+            sub_cost: 10,
+            ..Default::default()
+        };
+        let res = alg.for_str("test", "text");
+        assert!(res.dist() == 2);
+        assert!(res.sim() == 6);
+        let res = alg.for_str("abc", "xyz");
+        assert!(res.dist() == 6);
+        assert!(res.nsim() == 0.);
     }
 
     proptest! {
