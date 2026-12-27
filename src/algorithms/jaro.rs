@@ -40,11 +40,9 @@ impl Algorithm<f64> for Jaro {
 
         let search_range = l1.max(l2) / 2 - 1;
 
+        let mut s1_consumed = vec![false; l1];
         let mut s2_consumed = vec![false; l2];
         let mut matches: usize = 0;
-
-        let mut n_trans = 0.;
-        let mut b_match_index = 0;
 
         for (i, a_elem) in s1.iter().enumerate() {
             let min_bound =
@@ -59,18 +57,23 @@ impl Algorithm<f64> for Jaro {
 
             for (j, b_elem) in s2.iter().enumerate() {
                 if min_bound <= j && j <= max_bound && a_elem == b_elem && !s2_consumed[j] {
+                    s1_consumed[i] = true;
                     s2_consumed[j] = true;
                     matches += 1;
-
-                    if j < b_match_index {
-                        n_trans += 1.;
-                    }
-                    b_match_index = j;
-
                     break;
                 }
             }
         }
+
+        // Walk the matched elements of both sequences in order. Every position
+        // where they differ is half of a transposition.
+        let s1_matched = s1.iter().zip(&s1_consumed).filter(|(_, c)| **c);
+        let s2_matched = s2.iter().zip(&s2_consumed).filter(|(_, c)| **c);
+        let half_trans = s1_matched
+            .zip(s2_matched)
+            .filter(|((a, _), (b, _))| a != b)
+            .count();
+        let n_trans = (half_trans / 2) as f64;
 
         let result = if matches == 0 {
             0.
@@ -112,6 +115,10 @@ mod tests {
     #[case("ab", "a", 0.83333)]
     #[case("dwayne", "duane", 0.82222)]
     #[case("Friedrich Nietzsche", "Jean-Paul Sartre", 0.39189)]
+    // parity with jellyfish
+    #[case("aaaabbb", "bbbaabaa", 0.75794)]
+    #[case("bbaaab", "aabb", 0.72222)]
+    #[case("babbab", "aabaaaba", 0.63889)]
     fn function_str(#[case] s1: &str, #[case] s2: &str, #[case] exp: f64) {
         let act = jaro(s1, s2);
         let ok = is_close(act, exp);
