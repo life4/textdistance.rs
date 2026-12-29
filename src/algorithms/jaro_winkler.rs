@@ -30,6 +30,10 @@ impl Default for JaroWinkler {
     }
 }
 
+/// The prefix bonus is only applied when the Jaro similarity is above this value,
+/// as in Winkler's strcmp95 and in other implementations (strsim, jellyfish).
+const BOOST_THRESHOLD: f64 = 0.7;
+
 impl JaroWinkler {
     fn winklerize<C, E>(&self, jaro: f64, s1: C, s2: C) -> f64
     where
@@ -37,6 +41,9 @@ impl JaroWinkler {
         E: Eq + core::hash::Hash,
     {
         debug_assert!(self.prefix_weight * self.max_prefix as f64 <= 1.0);
+        if jaro <= BOOST_THRESHOLD {
+            return jaro;
+        }
         let mut prefix_len = 0;
         for (e1, e2) in s1.zip(s2) {
             if e1 == e2 {
@@ -91,7 +98,7 @@ mod tests {
     #[case("dixon", "dicksonx", 0.8133333)]
     #[case("dwayne", "duane", 0.8400000)]
     #[case("martha", "marhta", 0.9611111)]
-    #[case("Friedrich Nietzsche", "Fran-Paul Sartre", 0.561988)]
+    #[case("Friedrich Nietzsche", "Fran-Paul Sartre", 0.452485)]
     #[case("Thorkel", "Thorgier", 0.867857)]
     #[case("Dinsdale", "D", 0.737500)]
     // These fail because strsim doesn't limit the max prefix length:
@@ -116,6 +123,9 @@ mod tests {
     #[case("012abc", "012abcd", 0.9714285)]
     #[case("012abc", "013abcd", 0.879365079)]
     #[case("a1bc", "a1be", 0.8833333)]
+    // no prefix bonus when the Jaro similarity is 0.7 or less
+    #[case("abc", "axyz", 0.5277777)]
+    #[case("fabffcaf", "ffede", 0.55)]
     fn function_str(#[case] s1: &str, #[case] s2: &str, #[case] exp: f64) {
         let act = jaro_winkler(s1, s2);
         let ok = is_close(act, exp);
